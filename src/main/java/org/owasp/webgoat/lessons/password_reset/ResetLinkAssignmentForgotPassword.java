@@ -96,9 +96,28 @@ public class ResetLinkAssignmentForgotPassword extends AssignmentEndpoint {
         try {
             HttpHeaders httpHeaders = new HttpHeaders();
             HttpEntity httpEntity = new HttpEntity(httpHeaders);
-            new RestTemplate().exchange(String.format("http://%s/PasswordReset/reset/reset-password/%s", host, resetLink), HttpMethod.GET, httpEntity, Void.class);
+            String target = String.format("http://%s/PasswordReset/reset/reset-password/%s", host, resetLink);
+            if (!isAllowedTarget(target)) {
+                return;
+            }
+            new RestTemplate().exchange(target, HttpMethod.GET, httpEntity, Void.class);
         } catch (Exception e) {
             //don't care
+        }
+    }
+
+    private boolean isAllowedTarget(String raw) {
+        if (raw == null || webWolfHost == null) return false;
+        try {
+            java.net.URI uri = new java.net.URI(raw);
+            String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(java.util.Locale.ROOT);
+            String uriHost = uri.getHost();
+            if (!scheme.equals("http") || uriHost == null || uri.getRawUserInfo() != null) return false;
+            if (!uriHost.toLowerCase(java.util.Locale.ROOT).equals(webWolfHost.toLowerCase(java.util.Locale.ROOT))) return false;
+            int port = uri.getPort();
+            return port == -1 || String.valueOf(port).equals(webWolfPort);
+        } catch (java.net.URISyntaxException e) {
+            return false;
         }
     }
 }
